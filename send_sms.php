@@ -1,40 +1,55 @@
 <?php
+// send_sms.php
 header("Content-Type: application/json");
 
-// API credentials
-$username = "sandbox"; // or production username
-$apiKey   = "atsk_d1096945b49d5af339b56f24c576ba13219fd1d6ea8cb7ab552696208ee0c81d6b8f4578"; // replace with your sandbox/production key
+// --- CONFIG ---
+// Sandbox credentials
+$username   = "sandbox";  
+$apiKey     = "atsk_d1096945b49d5af339b56f24c576ba13219fd1d6ea8cb7ab552696208ee0c81d6b8f4578";   // Replace with your sandbox API key
+$from       = "sandbox";  
 
-if (empty($_REQUEST['to']) || empty($_REQUEST['message'])) {
-    echo json_encode(["error" => "Missing 'to' or 'message' parameters"]);
+// --- INPUT ---
+if (!isset($_GET['to']) || !isset($_GET['message'])) {
+    echo json_encode([
+        "success" => false,
+        "error"   => "Missing 'to' or 'message' parameters"
+    ]);
     exit;
 }
 
-$to      = $_REQUEST['to'];
-$message = $_REQUEST['message'];
+$to      = $_GET['to'];
+$message = $_GET['message'];
 
-// Africa's Talking endpoint
+// --- CURL SEND SMS ---
 $url = "https://api.sandbox.africastalking.com/version1/messaging";
+$data = http_build_query([
+    "username" => $username,
+    "to"       => $to,
+    "message"  => $message,
+    "from"     => $from
+]);
 
-// cURL request
+$headers = [
+    "apikey: " . $apiKey,
+    "Accept: application/json"
+];
+
 $ch = curl_init();
 curl_setopt($ch, CURLOPT_URL, $url);
 curl_setopt($ch, CURLOPT_POST, true);
-curl_setopt($ch, CURLOPT_HTTPHEADER, [
-    "apikey: " . $apiKey,
-    "Content-Type: application/x-www-form-urlencoded"
-]);
-curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query([
-    "username" => $username,
-    "to"       => $to,
-    "message"  => $message
-]));
+curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
 
 $response = curl_exec($ch);
-if (curl_errno($ch)) {
-    echo json_encode(["error" => curl_error($ch)]);
+
+if ($response === false) {
+    echo json_encode([
+        "success" => false,
+        "error"   => "Curl error: " . curl_error($ch)
+    ]);
 } else {
-    echo $response;
+    echo $response; // Africa’s Talking raw response
 }
+
 curl_close($ch);
