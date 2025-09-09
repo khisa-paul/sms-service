@@ -1,0 +1,5 @@
+{
+  "name": "sms-service",
+  "description": "Africa's Talking SMS API wrapper",
+  "require": {}
+}
